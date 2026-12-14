@@ -79,7 +79,7 @@ Stray and injured animals often need immediate reporting, coordinated field resc
 |       Planned Backend & Persistence Layer (WIP)       |
 |   (Database Schema, API Endpoints, Persistent State)  |
 +-------------------------------------------------------+
-'''
+```
 
 | Layer / Component | Current Implementation | Planned / In Progress |
 | :--- | :--- | :--- |
