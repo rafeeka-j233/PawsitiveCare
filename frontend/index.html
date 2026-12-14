@@ -69,6 +69,9 @@
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
 
+    // --- Backend REST API Base URL ---
+    const API_BASE = "http://localhost:5000/api";
+
     // --- Lucide Icon Helper ---
     const Icon = ({ name, className = "w-5 h-5", ...props }) => {
       const [svgContent, setSvgContent] = useState("");
@@ -81,7 +84,7 @@
       return <span dangerouslySetInnerHTML={{ __html: svgContent }} className="inline-flex items-center justify-center align-middle" />;
     };
 
-    // --- Initial Animal Records ---
+    // --- Fallback Seed Records (used if API server is offline) ---
     const INITIAL_ANIMALS = [
       {
         id: "PAW-2024-001",
@@ -161,7 +164,7 @@
       }
     ];
 
-    const PLANS = [
+    const INITIAL_PLANS = [
       { id: "basic", name: "Basic Care Support", amount: 500, desc: "Essential daily balanced meals and clean shelter bedding." },
       { id: "nutrition", name: "Nutrition & Wellness Support", amount: 1200, desc: "Vaccinations, specialized therapeutic diet, and tick & flea prevention." },
       { id: "extended", name: "Extended Medical Care", amount: 2500, desc: "Post-trauma recovery, diagnostics, X-rays, and hands-on vet care." }
@@ -174,10 +177,11 @@
       const [authMode, setAuthMode] = useState("signup");
       const [preselectedRole, setPreselectedRole] = useState("adopter");
 
-      // Consolidated Navigation Tabs
-      const [tab, setTab] = useState("home"); // "home", "adopt", "report", "howitworks", "dashboard"
+      // Navigation & Data State
+      const [tab, setTab] = useState("home");
       const [animals, setAnimals] = useState(INITIAL_ANIMALS);
       const [reports, setReports] = useState(INITIAL_RESCUE_REPORTS);
+      const [plans, setPlans] = useState(INITIAL_PLANS);
       const [adoptions, setAdoptions] = useState([
         {
           id: "VAD-4401",
@@ -199,11 +203,97 @@
       const [speciesFilter, setSpeciesFilter] = useState("All");
       const [searchQuery, setSearchQuery] = useState("");
 
+      // Load Live Data from Backend API on Mount
+      useEffect(() => {
+        async function fetchInitialData() {
+          try {
+            const [animalsRes, reportsRes, plansRes, adoptionsRes] = await Promise.all([
+              fetch(`${API_BASE}/animals`),
+              fetch(`${API_BASE}/reports`),
+              fetch(`${API_BASE}/plans`),
+              fetch(`${API_BASE}/adoptions`)
+            ]);
+
+            if (animalsRes.ok) {
+              const data = await animalsRes.json();
+              if (Array.isArray(data) && data.length > 0) {
+                setAnimals(data.map(a => ({
+                  id: a.animal_id,
+                  name: a.name,
+                  species: a.species,
+                  breed: a.breed,
+                  age: a.age,
+                  sex: a.sex,
+                  rescuedLocation: a.rescued_location,
+                  status: a.status,
+                  monthlyNeed: Number(a.monthly_need),
+                  currentSupport: Number(a.current_support),
+                  image: a.image_url,
+                  story: a.story,
+                  medicalHistory: a.medical_history
+                })));
+              }
+            }
+
+            if (reportsRes.ok) {
+              const data = await reportsRes.json();
+              if (Array.isArray(data) && data.length > 0) {
+                setReports(data.map(r => ({
+                  reportId: r.report_id,
+                  reporterName: r.reporter_name,
+                  contact: r.contact_phone,
+                  species: r.species,
+                  animalCount: r.animal_count,
+                  condition: r.animal_condition,
+                  urgency: r.urgency,
+                  location: r.location,
+                  dateObserved: r.date_observed,
+                  status: r.status,
+                  assignedTeam: r.assigned_team,
+                  notes: r.notes
+                })));
+              }
+            }
+
+            if (plansRes.ok) {
+              const data = await plansRes.json();
+              if (Array.isArray(data) && data.length > 0) {
+                setPlans(data.map(p => ({
+                  id: p.plan_id,
+                  name: p.plan_name,
+                  amount: Number(p.monthly_amount),
+                  desc: p.description
+                })));
+              }
+            }
+
+            if (adoptionsRes.ok) {
+              const data = await adoptionsRes.json();
+              if (Array.isArray(data) && data.length > 0) {
+                setAdoptions(data.map(ad => ({
+                  id: ad.adoption_id,
+                  animalId: ad.animal_id,
+                  animalName: ad.animal_id,
+                  supporterName: ad.supporter_name,
+                  planName: ad.plan_id,
+                  amount: Number(ad.amount),
+                  date: ad.adopted_date ? String(ad.adopted_date).split('T')[0] : '',
+                  certificateId: ad.certificate_id
+                })));
+              }
+            }
+          } catch (err) {
+            console.info("Backend server not reachable; running in local demo mode.");
+          }
+        }
+        fetchInitialData();
+      }, []);
+
       const filteredAnimals = useMemo(() => {
         return animals.filter(a => {
           const matchSpecies = speciesFilter === "All" || a.species.toLowerCase().includes(speciesFilter.toLowerCase());
-          const matchSearch = a.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                              a.rescuedLocation.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchSearch = a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            a.rescuedLocation.toLowerCase().includes(searchQuery.toLowerCase());
           return matchSpecies && matchSearch;
         });
       }, [animals, speciesFilter, searchQuery]);
@@ -227,7 +317,7 @@
 
       return (
         <div className="min-h-screen flex flex-col bg-warmivory">
-          
+
           {/* Toast Notification */}
           {toast && (
             <div className="bg-forest-700 text-white text-xs font-semibold py-2.5 px-4 text-center sticky top-0 z-50 shadow-md">
@@ -238,10 +328,10 @@
           {/* Clean Main Navigation Bar */}
           <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sage-200 shadow-sm">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-              
+
               {/* Brand Logo */}
-              <div 
-                onClick={() => setTab("home")} 
+              <div
+                onClick={() => setTab("home")}
                 className="flex items-center space-x-3 cursor-pointer group"
               >
                 <div className="w-10 h-10 rounded-2xl bg-forest-700 text-white flex items-center justify-center shadow-md group-hover:bg-forest-800 transition">
@@ -268,8 +358,8 @@
                     key={item.id}
                     onClick={() => setTab(item.id)}
                     className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition ${
-                      tab === item.id 
-                        ? 'text-forest-700 bg-forest-50' 
+                      tab === item.id
+                        ? 'text-forest-700 bg-forest-50'
                         : 'text-slate-600 hover:text-forest-700 hover:bg-slate-50'
                     }`}
                   >
@@ -289,7 +379,7 @@
                       <Icon name="user" className="w-4 h-4 text-forest-700" />
                       <span>{currentUser.name.split(' ')[0]}</span>
                     </button>
-                    <button 
+                    <button
                       onClick={handleLogout}
                       className="text-xs font-semibold text-slate-500 hover:text-rose-600 transition px-2 py-1"
                     >
@@ -328,19 +418,19 @@
           {/* Main Routing Views */}
           <main className="flex-1">
             {tab === "home" && (
-              <HomePage 
-                setTab={setTab} 
-                animals={animals} 
-                reports={reports} 
-                onOpenAuth={handleOpenAuth} 
-                currentUser={currentUser} 
+              <HomePage
+                setTab={setTab}
+                animals={animals}
+                reports={reports}
+                onOpenAuth={handleOpenAuth}
+                currentUser={currentUser}
               />
             )}
-            {/* Merged Section */}
             {tab === "adopt" && (
-              <MergedAdoptPage 
-                animals={filteredAnimals} 
-                speciesFilter={speciesFilter} 
+              <MergedAdoptPage
+                animals={filteredAnimals}
+                plans={plans}
+                speciesFilter={speciesFilter}
                 setSpeciesFilter={setSpeciesFilter}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -348,7 +438,7 @@
               />
             )}
             {tab === "report" && (
-              <ReportRescuePage 
+              <ReportRescuePage
                 currentUser={currentUser}
                 onSubmitReport={(newReport) => {
                   setReports([newReport, ...reports]);
@@ -359,7 +449,7 @@
             )}
             {tab === "howitworks" && <HowItWorksPage setTab={setTab} />}
             {tab === "dashboard" && (
-              <DashboardView 
+              <DashboardView
                 currentUser={currentUser}
                 onOpenAuth={handleOpenAuth}
                 animals={animals}
@@ -375,7 +465,7 @@
 
           {/* Global Auth Modal */}
           {authModalOpen && (
-            <AuthModal 
+            <AuthModal
               mode={authMode}
               setMode={setAuthMode}
               initialRole={preselectedRole}
@@ -390,8 +480,9 @@
 
           {/* Adoption Modal */}
           {selectedAnimalForAdoption && (
-            <AdoptionModal 
-              animal={selectedAnimalForAdoption} 
+            <AdoptionModal
+              animal={selectedAnimalForAdoption}
+              plans={plans}
               currentUser={currentUser}
               onClose={() => setSelectedAnimalForAdoption(null)}
               onSuccess={(newAdoption) => {
@@ -406,9 +497,9 @@
 
           {/* Certificate View Modal */}
           {activeCertificate && (
-            <CertificateModal 
-              adoption={activeCertificate} 
-              onClose={() => setActiveCertificate(null)} 
+            <CertificateModal
+              adoption={activeCertificate}
+              onClose={() => setActiveCertificate(null)}
             />
           )}
 
@@ -460,10 +551,10 @@
     // ==========================================
     // MERGED MODULE: ADOPT & SPONSOR
     // ==========================================
-    function MergedAdoptPage({ animals, speciesFilter, setSpeciesFilter, searchQuery, setSearchQuery, onAdopt }) {
+    function MergedAdoptPage({ animals, plans, speciesFilter, setSpeciesFilter, searchQuery, setSearchQuery, onAdopt }) {
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-          
+
           {/* Header & Overview */}
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-forest-900">Adopt & Sponsor Animals</h1>
@@ -474,7 +565,7 @@
 
           {/* Support Tiers Overview */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PLANS.map(p => (
+            {plans.map(p => (
               <div key={p.id} className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm flex flex-col justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">{p.name}</h3>
@@ -492,11 +583,11 @@
           {/* Search & Filters */}
           <div className="bg-white p-4 rounded-2xl border border-sage-200 shadow-sm flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name or rescue location (e.g., Sheru, Gurugram)..." 
+                placeholder="Search by name or rescue location (e.g., Sheru, Gurugram)..."
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-forest-500"
               />
               <span className="absolute left-3 top-2.5 text-slate-400">
@@ -505,7 +596,7 @@
             </div>
 
             <div className="sm:w-48">
-              <select 
+              <select
                 value={speciesFilter}
                 onChange={(e) => setSpeciesFilter(e.target.value)}
                 className="w-full py-2 px-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-forest-500 bg-white"
@@ -578,7 +669,7 @@
           </div>
 
           <div className="p-4 pt-0">
-            <button 
+            <button
               onClick={onAdopt}
               className="w-full py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow transition"
             >
@@ -591,7 +682,7 @@
     }
 
     // ==========================================
-    // AUTH MODAL (WITH CLOSE BUTTON)
+    // AUTH MODAL (WIRED TO /api/auth)
     // ==========================================
     function AuthModal({ mode, setMode, initialRole, onClose, onSuccess }) {
       const [roleChoice, setRoleChoice] = useState(initialRole || "adopter");
@@ -600,9 +691,80 @@
       const [phone, setPhone] = useState("");
       const [orgName, setOrgName] = useState("");
       const [password, setPassword] = useState("");
+      const [errorMsg, setErrorMsg] = useState("");
+      const [submitting, setSubmitting] = useState(false);
 
-      const handleSubmit = (e) => {
+      const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrorMsg("");
+        setSubmitting(true);
+
+        try {
+          if (mode === "signup") {
+            const res = await fetch(`${API_BASE}/auth/signup`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                full_name: name,
+                email,
+                phone,
+                password,
+                role: roleChoice,
+                org_name: roleChoice === "rescuer" ? orgName : null
+              })
+            });
+
+            if (res.status === 409) {
+              setErrorMsg("This email is already registered. Please log in instead.");
+              setSubmitting(false);
+              return;
+            }
+
+            if (res.ok) {
+              const user = await res.json();
+              setSubmitting(false);
+              onSuccess({
+                userId: user.user_id,
+                name: user.full_name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
+                orgName: user.org_name || ""
+              });
+              return;
+            }
+          } else {
+            const res = await fetch(`${API_BASE}/auth/login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password })
+            });
+
+            if (res.status === 401) {
+              setErrorMsg("Invalid email or password.");
+              setSubmitting(false);
+              return;
+            }
+
+            if (res.ok) {
+              const user = await res.json();
+              setSubmitting(false);
+              onSuccess({
+                userId: user.user_id,
+                name: user.full_name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
+                orgName: user.org_name || ""
+              });
+              return;
+            }
+          }
+        } catch (err) {
+          // Fallback to local session if API server is offline
+        }
+
+        setSubmitting(false);
         if (mode === "signup") {
           onSuccess({
             name: name || (roleChoice === "rescuer" ? "Rescue Volunteer" : "Adopter Supporter"),
@@ -623,18 +785,17 @@
       };
 
       return (
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-forest-900/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={onClose}
         >
-          <div 
+          <div
             className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-sage-200 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Prominent Cross Button */}
-            <button 
+            <button
               type="button"
-              onClick={onClose} 
+              onClick={onClose}
               className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
               title="Close"
               aria-label="Close dialog"
@@ -651,7 +812,12 @@
               </h3>
             </div>
 
-            {/* Choose Role Selector for Sign Up */}
+            {errorMsg && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {errorMsg}
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 uppercase">I want to join as</label>
               <div className="grid grid-cols-2 gap-3">
@@ -689,7 +855,6 @@
               </div>
             </div>
 
-            {/* Form Fields */}
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               {mode === "signup" && (
                 <div>
@@ -758,15 +923,15 @@
 
               <button
                 type="submit"
+                disabled={submitting}
                 className="w-full py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs shadow-md transition mt-2"
               >
-                {mode === "signup" 
-                  ? (roleChoice === "rescuer" ? "Register as Rescue Partner" : "Create Adopter Account") 
+                {submitting ? "Please wait..." : mode === "signup"
+                  ? (roleChoice === "rescuer" ? "Register as Rescue Partner" : "Create Adopter Account")
                   : "Sign In"}
               </button>
             </form>
 
-            {/* Toggle Between Login & Sign Up */}
             <div className="text-center pt-2 border-t border-slate-100 text-xs text-slate-500">
               {mode === "signup" ? (
                 <p>
@@ -798,7 +963,7 @@
           <section className="relative overflow-hidden bg-gradient-to-b from-forest-50 via-warmivory to-warmivory pt-12 pb-16">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                
+
                 <div className="lg:col-span-7 space-y-6">
                   <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-forest-100 text-forest-800 text-xs font-bold">
                     <span className="w-2 h-2 rounded-full bg-softorange"></span>
@@ -814,15 +979,15 @@
                   </p>
 
                   <div className="flex flex-wrap gap-3 pt-2">
-                    <button 
+                    <button
                       onClick={() => setTab("report")}
                       className="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition flex items-center space-x-2"
                     >
                       <Icon name="phone-call" className="w-4 h-4" />
                       <span>Report an Animal</span>
                     </button>
-                    
-                    <button 
+
+                    <button
                       onClick={() => setTab("adopt")}
                       className="px-6 py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-sm shadow-md transition flex items-center space-x-2"
                     >
@@ -834,14 +999,14 @@
                   {!currentUser && (
                     <div className="pt-2 flex items-center space-x-3 text-xs text-slate-600">
                       <span className="font-semibold text-slate-700">Get Involved:</span>
-                      <button 
+                      <button
                         onClick={() => onOpenAuth("signup", "adopter")}
                         className="text-forest-700 font-bold underline hover:text-forest-800"
                       >
                         Join as Adopter
                       </button>
                       <span>&bull;</span>
-                      <button 
+                      <button
                         onClick={() => onOpenAuth("signup", "rescuer")}
                         className="text-forest-700 font-bold underline hover:text-forest-800"
                       >
@@ -869,9 +1034,9 @@
 
                 <div className="lg:col-span-5">
                   <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-white">
-                    <img 
-                      src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=800&q=80" 
-                      alt="Rescued dog" 
+                    <img
+                      src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=800&q=80"
+                      alt="Rescued dog"
                       className="w-full h-80 object-cover"
                     />
                     <div className="p-4 space-y-1">
@@ -893,8 +1058,8 @@
                 <h2 className="text-2xl font-extrabold text-forest-900">Animals Needing Care</h2>
                 <p className="text-slate-600 text-xs">Meet recovered paws who need monthly care sponsors.</p>
               </div>
-              <button 
-                onClick={() => setTab("adopt")} 
+              <button
+                onClick={() => setTab("adopt")}
                 className="text-xs font-bold text-forest-700 hover:text-forest-900 flex items-center space-x-1"
               >
                 <span>View All & Sponsor</span>
@@ -912,7 +1077,7 @@
       );
     }
 
-    // --- RESCUE REPORTING ---
+    // --- RESCUE REPORTING (WIRED TO POST /api/reports) ---
     function ReportRescuePage({ currentUser, onSubmitReport }) {
       const [formData, setFormData] = useState({
         reporterName: currentUser ? currentUser.name : "",
@@ -924,11 +1089,42 @@
         condition: "",
         notes: ""
       });
+      const [submitting, setSubmitting] = useState(false);
 
-      const handleSubmit = (e) => {
+      const handleSubmit = async (e) => {
         e.preventDefault();
-        const newReport = {
-          reportId: `REP-${Math.floor(1000 + Math.random() * 9000)}`,
+        setSubmitting(true);
+
+        let reportId = `REP-${Math.floor(1000 + Math.random() * 9000)}`;
+
+        try {
+          const res = await fetch(`${API_BASE}/reports`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              reporter_user_id: currentUser?.userId || null,
+              reporter_name: formData.reporterName,
+              contact_phone: formData.contact,
+              species: formData.species,
+              animal_count: Number(formData.animalCount),
+              animal_condition: formData.condition,
+              urgency: formData.urgency,
+              location: formData.location,
+              date_observed: "Just now",
+              notes: formData.notes
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.report_id) reportId = data.report_id;
+          }
+        } catch (err) {
+          // Offline fallback uses generated reportId
+        }
+
+        setSubmitting(false);
+        onSubmitReport({
+          reportId,
           reporterName: formData.reporterName,
           contact: formData.contact,
           species: formData.species,
@@ -940,8 +1136,7 @@
           status: "Reported",
           assignedTeam: "Pending Verification",
           notes: formData.notes
-        };
-        onSubmitReport(newReport);
+        });
       };
 
       return (
@@ -960,24 +1155,24 @@
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Your Full Name *</label>
-                  <input 
-                    required 
-                    type="text" 
+                  <input
+                    required
+                    type="text"
                     value={formData.reporterName}
                     onChange={(e) => setFormData({ ...formData, reporterName: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none"
                     placeholder="e.g. Rahul Gupta"
                   />
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Contact Phone *</label>
-                  <input 
-                    required 
-                    type="tel" 
+                  <input
+                    required
+                    type="tel"
                     value={formData.contact}
                     onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none"
                     placeholder="+91 98765 00000"
                   />
                 </div>
@@ -986,7 +1181,7 @@
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Species</label>
-                  <select 
+                  <select
                     value={formData.species}
                     onChange={(e) => setFormData({ ...formData, species: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
@@ -1000,9 +1195,9 @@
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Count</label>
-                  <input 
-                    type="number" 
-                    min="1" 
+                  <input
+                    type="number"
+                    min="1"
                     value={formData.animalCount}
                     onChange={(e) => setFormData({ ...formData, animalCount: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200"
@@ -1011,7 +1206,7 @@
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase mb-1">Urgency</label>
-                  <select 
+                  <select
                     value={formData.urgency}
                     onChange={(e) => setFormData({ ...formData, urgency: e.target.value })}
                     className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-rose-700 bg-white"
@@ -1026,34 +1221,35 @@
 
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Approximate Location & Landmark *</label>
-                <input 
-                  required 
-                  type="text" 
+                <input
+                  required
+                  type="text"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none"
                   placeholder="Opposite Metro Gate 2, next to tea stall"
                 />
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Visible Condition / Emergency Notes *</label>
-                <textarea 
-                  required 
+                <textarea
+                  required
                   rows="3"
                   value={formData.condition}
                   onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none"
                   placeholder="Describe visible wounds, bleeding, or hazards..."
                 ></textarea>
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
+                disabled={submitting}
                 className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition flex items-center justify-center space-x-1.5"
               >
                 <Icon name="send" className="w-3.5 h-3.5" />
-                <span>Submit Rescue Report</span>
+                <span>{submitting ? "Submitting Report..." : "Submit Rescue Report"}</span>
               </button>
             </form>
           </div>
@@ -1061,43 +1257,66 @@
       );
     }
 
-    // Modal: Adoption Checkout (with Close Button)
-    function AdoptionModal({ animal, currentUser, onClose, onSuccess }) {
+    // Modal: Adoption Checkout (WIRED TO POST /api/adoptions)
+    function AdoptionModal({ animal, plans, currentUser, onClose, onSuccess }) {
       const [supporterName, setSupporterName] = useState(currentUser ? currentUser.name : "Ananya Iyer");
-      const [selectedPlan, setSelectedPlan] = useState(PLANS[0]);
+      const [selectedPlan, setSelectedPlan] = useState(plans[0]);
       const [isProcessing, setIsProcessing] = useState(false);
 
-      const handleConfirm = () => {
+      const handleConfirm = async () => {
         setIsProcessing(true);
-        setTimeout(() => {
-          setIsProcessing(false);
-          const newAdoption = {
-            id: `VAD-${Math.floor(1000 + Math.random() * 9000)}`,
-            animalId: animal.id,
-            animalName: animal.name,
-            supporterName: supporterName || "Anonymous Guardian",
-            planName: selectedPlan.name,
-            amount: selectedPlan.amount,
-            date: new Date().toLocaleDateString(),
-            certificateId: `CERT-PAW-${Math.floor(1000 + Math.random() * 9000)}`
-          };
-          onSuccess(newAdoption);
-        }, 800);
+
+        let adoptionId = `VAD-${Math.floor(1000 + Math.random() * 9000)}`;
+        let certificateId = `CERT-PAW-${Math.floor(1000 + Math.random() * 9000)}`;
+        let adoptedDate = new Date().toLocaleDateString();
+
+        try {
+          const res = await fetch(`${API_BASE}/adoptions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              animal_id: animal.id,
+              supporter_user_id: currentUser?.userId || null,
+              supporter_name: supporterName || "Anonymous Guardian",
+              plan_id: selectedPlan.id,
+              amount: selectedPlan.amount
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.adoption_id) adoptionId = data.adoption_id;
+            if (data.certificate_id) certificateId = data.certificate_id;
+            if (data.adopted_date) adoptedDate = data.adopted_date;
+          }
+        } catch (err) {
+          // Offline fallback uses locally generated IDs
+        }
+
+        setIsProcessing(false);
+        onSuccess({
+          id: adoptionId,
+          animalId: animal.id,
+          animalName: animal.name,
+          supporterName: supporterName || "Anonymous Guardian",
+          planName: selectedPlan.name,
+          amount: selectedPlan.amount,
+          date: adoptedDate,
+          certificateId
+        });
       };
 
       return (
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-forest-900/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={onClose}
         >
-          <div 
+          <div
             className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-sage-200 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Prominent Cross Button */}
-            <button 
+            <button
               type="button"
-              onClick={onClose} 
+              onClick={onClose}
               className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
               title="Close"
               aria-label="Close dialog"
@@ -1113,9 +1332,9 @@
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Your Name for Certificate</label>
-                <input 
-                  type="text" 
-                  value={supporterName} 
+                <input
+                  type="text"
+                  value={supporterName}
                   onChange={(e) => setSupporterName(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
                 />
@@ -1124,13 +1343,13 @@
               <div>
                 <label className="block font-bold text-slate-700 uppercase mb-1">Support Tier</label>
                 <div className="space-y-2">
-                  {PLANS.map(p => (
-                    <div 
+                  {plans.map(p => (
+                    <div
                       key={p.id}
                       onClick={() => setSelectedPlan(p)}
                       className={`p-2.5 rounded-xl border cursor-pointer flex justify-between items-center transition ${
-                        selectedPlan.id === p.id 
-                          ? 'border-forest-600 bg-forest-50 font-bold text-forest-900' 
+                        selectedPlan.id === p.id
+                          ? 'border-forest-600 bg-forest-50 font-bold text-forest-900'
                           : 'border-slate-200 hover:bg-slate-50'
                       }`}
                     >
@@ -1150,14 +1369,14 @@
             </div>
 
             <div className="flex space-x-2">
-              <button 
+              <button
                 type="button"
                 onClick={onClose}
                 className="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 type="button"
                 disabled={isProcessing}
                 onClick={handleConfirm}
@@ -1171,20 +1390,20 @@
       );
     }
 
-    // Modal: Certificate (with Close Button)
+    // Modal: Certificate
     function CertificateModal({ adoption, onClose }) {
       return (
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-forest-900/70 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={onClose}
         >
-          <div 
+          <div
             className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sage-200 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <button 
+            <button
               type="button"
-              onClick={onClose} 
+              onClick={onClose}
               className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition no-print"
               title="Close"
               aria-label="Close dialog"
@@ -1193,7 +1412,7 @@
             </button>
 
             <div className="no-print flex justify-start space-x-2 mb-3">
-              <button 
+              <button
                 onClick={() => window.print()}
                 className="px-3 py-1.5 rounded-lg bg-forest-700 text-white text-xs font-bold flex items-center space-x-1"
               >
@@ -1283,10 +1502,9 @@
       );
     }
 
-    // --- DASHBOARD ROUTER ---
+    // --- DASHBOARD ROUTER (WIRED TO PATCH /api/reports/:id) ---
     function DashboardView({ currentUser, onOpenAuth, animals, reports, setReports, adoptions, setTab, onViewCertificate, showToast }) {
-      
-      // If user is not logged in, prompt sign up / login
+
       if (!currentUser) {
         return (
           <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
@@ -1317,13 +1535,31 @@
 
       // RESCUE TEAM VIEW
       if (currentUser.role === "rescuer") {
+        const handleStatusChange = async (reportId, newStatus) => {
+          setReports(reports.map(item => item.reportId === reportId ? { ...item, status: newStatus } : item));
+          showToast(`Updated ${reportId} to ${newStatus}`);
+
+          try {
+            await fetch(`${API_BASE}/reports/${reportId}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                status: newStatus,
+                assigned_team: currentUser.orgName || currentUser.name
+              })
+            });
+          } catch (err) {
+            // Local UI remains updated even if offline
+          }
+        };
+
         return (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
                 <h1 className="text-2xl font-extrabold text-forest-900">Rescue Field Desk</h1>
                 <p className="text-xs text-slate-600">
-                  Logged in as <strong className="text-forest-800">{currentUser.name}</strong> 
+                  Logged in as <strong className="text-forest-800">{currentUser.name}</strong>
                   {currentUser.orgName && ` (${currentUser.orgName})`}
                 </p>
               </div>
@@ -1346,12 +1582,9 @@
 
                     <div className="flex items-center space-x-2">
                       <span className="text-slate-500">Update Status:</span>
-                      <select 
+                      <select
                         value={r.status}
-                        onChange={(e) => {
-                          setReports(reports.map(item => item.reportId === r.reportId ? { ...item, status: e.target.value } : item));
-                          showToast(`Updated ${r.reportId} to ${e.target.value}`);
-                        }}
+                        onChange={(e) => handleStatusChange(r.reportId, e.target.value)}
                         className="p-1.5 rounded-lg border border-slate-200 bg-forest-50 font-bold text-forest-900 outline-none"
                       >
                         <option value="Reported">Reported</option>
@@ -1383,7 +1616,7 @@
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
+
             {/* My Rescues */}
             <div className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm space-y-3">
               <div className="flex justify-between items-center">
@@ -1422,7 +1655,7 @@
                         <span className="font-bold text-slate-900">{ad.animalName}</span>
                         <div className="text-slate-500 text-[11px]">{ad.planName} &bull; ₹{ad.amount}/mo</div>
                       </div>
-                      <button 
+                      <button
                         onClick={() => onViewCertificate(ad)}
                         className="px-2.5 py-1.5 rounded-lg bg-forest-700 text-white font-bold text-[11px] flex items-center space-x-1 shadow-sm hover:bg-forest-800 transition"
                       >
