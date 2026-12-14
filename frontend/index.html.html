@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PawsitiveCare — Animal Rescue, Virtual Adoption & Sponsorship</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#f2f7f4',
+              100: '#e1ede6',
+              500: '#2d6a4f',
+              700: '#1b4332',
+              800: '#143627',
+              900: '#0b2016'
+            },
+            sage: {
+              100: '#e8ede8',
+              200: '#d1dbd2',
+              400: '#8ca190',
+              600: '#526b56'
+            },
+            warmivory: '#FAF8F5',
+            softorange: '#F48C42'
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Font: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- React 18 + Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printable-certificate, #printable-certificate * { visibility: visible; }
+      #printable-certificate { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-forest-100 selection:text-forest-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- Lucide Icon Helper ---
+    const Icon = ({ name, className = "w-5 h-5", ...props }) => {
+      const [svgContent, setSvgContent] = useState("");
+      useEffect(() => {
+        if (window.lucide && window.lucide.icons[name]) {
+          const svg = window.lucide.icons[name].toSvg({ class: className, ...props });
+          setSvgContent(svg);
+        }
+      }, [name, className]);
+      return <span dangerouslySetInnerHTML={{ __html: svgContent }} className="inline-flex items-center justify-center align-middle" />;
+    };
+
+    // --- Initial Animal Records ---
+    const INITIAL_ANIMALS = [
+      {
+        id: "PAW-2024-001",
+        name: "Sheru",
+        species: "Dog",
+        breed: "Indian Pariah Mix",
+        age: "2.5 years",
+        sex: "Male",
+        rescuedLocation: "Sector 14, Gurugram",
+        status: "Under Treatment",
+        monthlyNeed: 1200,
+        currentSupport: 1200,
+        image: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80",
+        story: "Found with a fractured hind leg following a traffic accident. Surgery was successful and he is now undergoing physical rehab.",
+        medicalHistory: "Fracture pinning done. Anti-rabies and 9-in-1 vaccination completed."
+      },
+      {
+        id: "PAW-2024-002",
+        name: "Billi",
+        species: "Cat",
+        breed: "Domestic Short Hair",
+        age: "8 months",
+        sex: "Female",
+        rescuedLocation: "Indiranagar, Bengaluru",
+        status: "Available for adoption",
+        monthlyNeed: 800,
+        currentSupport: 500,
+        image: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80",
+        story: "Found abandoned in a cardboard box during heavy rain. Fully recovered, active, and very friendly.",
+        medicalHistory: "Treated for hypothermia and malnourishment. Fully vaccinated and spayed."
+      },
+      {
+        id: "PAW-2024-003",
+        name: "Tara",
+        species: "Cow / Calf",
+        breed: "Desi Stray",
+        age: "1.2 years",
+        sex: "Female",
+        rescuedLocation: "GT Road, Karnal",
+        status: "In foster care",
+        monthlyNeed: 2500,
+        currentSupport: 1700,
+        image: "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=800&q=80",
+        story: "Rescued from plastic waste impaction. Rumenotomy completed successfully at the sanctuary paddock.",
+        medicalHistory: "Post-op wound dressing done. Currently on a green fodder and mineral supplement diet."
+      }
+    ];
+
+    const INITIAL_RESCUE_REPORTS = [
+      {
+        reportId: "REP-9082",
+        reporterName: "Priya Sharma",
+        contact: "+91 98765 43210",
+        species: "Dog",
+        animalCount: 1,
+        condition: "Injured paw, bleeding visibly",
+        urgency: "High",
+        location: "Opposite Metro Pillar 218, Kaloor, Kochi",
+        dateObserved: "Today, 09:30 AM",
+        status: "Rescue Assigned",
+        assignedTeam: "Kochi Paws Rapid Rescue",
+        notes: "Under the tea stall bench. Whimpering in pain."
+      },
+      {
+        reportId: "REP-9083",
+        reporterName: "Arun Joy",
+        contact: "+91 98111 22334",
+        species: "Puppies (Litter)",
+        animalCount: 4,
+        condition: "Abandoned newborn pups, mother missing",
+        urgency: "Critical",
+        location: "Construction basement, Sector 62, Noida",
+        dateObserved: "Yesterday, 07:15 AM",
+        status: "Under Treatment",
+        assignedTeam: "Noida Animal Aid Society",
+        notes: "Pups shivering. Need immediate formula feeding."
+      }
+    ];
+
+    const PLANS = [
+      { id: "basic", name: "Basic Care Support", amount: 500, desc: "Essential daily balanced meals and clean shelter bedding." },
+      { id: "nutrition", name: "Nutrition & Wellness Support", amount: 1200, desc: "Vaccinations, specialized therapeutic diet, and tick & flea prevention." },
+      { id: "extended", name: "Extended Medical Care", amount: 2500, desc: "Post-trauma recovery, diagnostics, X-rays, and hands-on vet care." }
+    ];
+
+    function App() {
+      // User & Auth State
+      const [currentUser, setCurrentUser] = useState(null);
+      const [authModalOpen, setAuthModalOpen] = useState(false);
+      const [authMode, setAuthMode] = useState("signup");
+      const [preselectedRole, setPreselectedRole] = useState("adopter");
+
+      // Consolidated Navigation Tabs
+      const [tab, setTab] = useState("home"); // "home", "adopt", "report", "howitworks", "dashboard"
+      const [animals, setAnimals] = useState(INITIAL_ANIMALS);
+      const [reports, setReports] = useState(INITIAL_RESCUE_REPORTS);
+      const [adoptions, setAdoptions] = useState([
+        {
+          id: "VAD-4401",
+          animalId: "PAW-2024-001",
+          animalName: "Sheru",
+          supporterName: "Ananya Iyer",
+          planName: "Nutrition & Wellness Support",
+          amount: 1200,
+          date: "2024-02-14",
+          certificateId: "CERT-PAW-9912"
+        }
+      ]);
+
+      const [selectedAnimalForAdoption, setSelectedAnimalForAdoption] = useState(null);
+      const [activeCertificate, setActiveCertificate] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      // Search & Filters for Merged Adopt Page
+      const [speciesFilter, setSpeciesFilter] = useState("All");
+      const [searchQuery, setSearchQuery] = useState("");
+
+      const filteredAnimals = useMemo(() => {
+        return animals.filter(a => {
+          const matchSpecies = speciesFilter === "All" || a.species.toLowerCase().includes(speciesFilter.toLowerCase());
+          const matchSearch = a.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              a.rescuedLocation.toLowerCase().includes(searchQuery.toLowerCase());
+          return matchSpecies && matchSearch;
+        });
+      }, [animals, speciesFilter, searchQuery]);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const handleOpenAuth = (mode = "signup", roleChoice = "adopter") => {
+        setAuthMode(mode);
+        setPreselectedRole(roleChoice);
+        setAuthModalOpen(true);
+      };
+
+      const handleLogout = () => {
+        setCurrentUser(null);
+        showToast("Logged out successfully");
+        setTab("home");
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col bg-warmivory">
+          
+          {/* Toast Notification */}
+          {toast && (
+            <div className="bg-forest-700 text-white text-xs font-semibold py-2.5 px-4 text-center sticky top-0 z-50 shadow-md">
+              ✓ {toast}
+            </div>
+          )}
+
+          {/* Clean Main Navigation Bar */}
+          <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sage-200 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+              
+              {/* Brand Logo */}
+              <div 
+                onClick={() => setTab("home")} 
+                className="flex items-center space-x-3 cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-forest-700 text-white flex items-center justify-center shadow-md group-hover:bg-forest-800 transition">
+                  <Icon name="heart-handshake" className="w-5 h-5 text-softorange" />
+                </div>
+                <div>
+                  <div className="flex items-center space-x-1">
+                    <span className="font-extrabold text-2xl tracking-tight text-forest-900">Pawsitive</span>
+                    <span className="font-light text-2xl text-softorange">Care</span>
+                  </div>
+                  <p className="text-[10px] tracking-wider font-semibold text-sage-600 uppercase">Every Paw Deserves Care</p>
+                </div>
+              </div>
+
+              {/* Merged Navigation Items */}
+              <nav className="hidden md:flex items-center space-x-1">
+                {[
+                  { id: "home", label: "Home" },
+                  { id: "adopt", label: "Adopt & Sponsor" },
+                  { id: "howitworks", label: "How It Works" },
+                  { id: "dashboard", label: currentUser?.role === 'rescuer' ? "Rescue Desk" : "Dashboard" }
+                ].map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => setTab(item.id)}
+                    className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition ${
+                      tab === item.id 
+                        ? 'text-forest-700 bg-forest-50' 
+                        : 'text-slate-600 hover:text-forest-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+
+              {/* Right Action: Auth & Emergency Button */}
+              <div className="flex items-center space-x-3">
+                {currentUser ? (
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => setTab("dashboard")}
+                      className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-sage-200 text-forest-900 text-xs font-bold hover:bg-forest-50 transition"
+                    >
+                      <Icon name="user" className="w-4 h-4 text-forest-700" />
+                      <span>{currentUser.name.split(' ')[0]}</span>
+                    </button>
+                    <button 
+                      onClick={handleLogout}
+                      className="text-xs font-semibold text-slate-500 hover:text-rose-600 transition px-2 py-1"
+                    >
+                      Logout
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleOpenAuth("login")}
+                      className="px-3.5 py-2 rounded-xl text-forest-900 text-xs font-bold hover:bg-slate-100 transition"
+                    >
+                      Login
+                    </button>
+                    <button
+                      onClick={() => handleOpenAuth("signup")}
+                      className="px-3.5 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold shadow-sm transition"
+                    >
+                      Sign Up
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  onClick={() => setTab("report")}
+                  className="flex items-center space-x-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-2 rounded-xl shadow transition text-xs"
+                >
+                  <Icon name="alert-triangle" className="w-3.5 h-3.5" />
+                  <span>Report Animal</span>
+                </button>
+              </div>
+
+            </div>
+          </header>
+
+          {/* Main Routing Views */}
+          <main className="flex-1">
+            {tab === "home" && (
+              <HomePage 
+                setTab={setTab} 
+                animals={animals} 
+                reports={reports} 
+                onOpenAuth={handleOpenAuth} 
+                currentUser={currentUser} 
+              />
+            )}
+            {/* Merged Section */}
+            {tab === "adopt" && (
+              <MergedAdoptPage 
+                animals={filteredAnimals} 
+                speciesFilter={speciesFilter} 
+                setSpeciesFilter={setSpeciesFilter}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                onAdopt={(animal) => setSelectedAnimalForAdoption(animal)}
+              />
+            )}
+            {tab === "report" && (
+              <ReportRescuePage 
+                currentUser={currentUser}
+                onSubmitReport={(newReport) => {
+                  setReports([newReport, ...reports]);
+                  showToast(`Report ${newReport.reportId} received and dispatched!`);
+                  setTab("dashboard");
+                }}
+              />
+            )}
+            {tab === "howitworks" && <HowItWorksPage setTab={setTab} />}
+            {tab === "dashboard" && (
+              <DashboardView 
+                currentUser={currentUser}
+                onOpenAuth={handleOpenAuth}
+                animals={animals}
+                reports={reports}
+                setReports={setReports}
+                adoptions={adoptions}
+                setTab={setTab}
+                onViewCertificate={(cert) => setActiveCertificate(cert)}
+                showToast={showToast}
+              />
+            )}
+          </main>
+
+          {/* Global Auth Modal */}
+          {authModalOpen && (
+            <AuthModal 
+              mode={authMode}
+              setMode={setAuthMode}
+              initialRole={preselectedRole}
+              onClose={() => setAuthModalOpen(false)}
+              onSuccess={(user) => {
+                setCurrentUser(user);
+                setAuthModalOpen(false);
+                showToast(`Welcome, ${user.name}! Account active.`);
+              }}
+            />
+          )}
+
+          {/* Adoption Modal */}
+          {selectedAnimalForAdoption && (
+            <AdoptionModal 
+              animal={selectedAnimalForAdoption} 
+              currentUser={currentUser}
+              onClose={() => setSelectedAnimalForAdoption(null)}
+              onSuccess={(newAdoption) => {
+                setAdoptions([newAdoption, ...adoptions]);
+                setAnimals(animals.map(a => a.id === newAdoption.animalId ? { ...a, currentSupport: a.currentSupport + newAdoption.amount } : a));
+                setSelectedAnimalForAdoption(null);
+                setActiveCertificate(newAdoption);
+                showToast(`Adoption confirmed for ${newAdoption.animalName}!`);
+              }}
+            />
+          )}
+
+          {/* Certificate View Modal */}
+          {activeCertificate && (
+            <CertificateModal 
+              adoption={activeCertificate} 
+              onClose={() => setActiveCertificate(null)} 
+            />
+          )}
+
+          {/* Footer */}
+          <footer className="bg-forest-900 text-white mt-16 border-t border-forest-800">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
+                <div>
+                  <div className="flex items-center space-x-2 mb-3">
+                    <span className="font-bold text-lg text-white">PawsitiveCare</span>
+                  </div>
+                  <p className="text-forest-100 leading-relaxed">
+                    Social-impact platform connecting citizens who find injured or stray animals with rescue organisations and verified foster shelters.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="text-softorange font-bold uppercase tracking-wider mb-2">Emergency First Steps</h4>
+                  <p className="text-forest-100 leading-relaxed">
+                    Keep the animal in a quiet, sheltered space away from traffic. Do not attempt forced hydration if the animal is unconscious or disoriented.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="text-white font-bold mb-2">Transparency Notice</h4>
+                  <p className="text-forest-100 leading-relaxed bg-forest-800/60 p-3 rounded-lg border border-forest-700">
+                    Virtual adoption denotes financial medical care and nutrition sponsorship. It does not transfer physical custody or legal ownership.
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-forest-800 mt-8 pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-forest-100">
+                <p>&copy; 2026 PawsitiveCare. All rights reserved.</p>
+                <div className="flex space-x-4 mt-2 sm:mt-0">
+                  <span>Compassion</span>
+                  <span>&bull;</span>
+                  <span>Transparency</span>
+                  <span>&bull;</span>
+                  <span>Care</span>
+                </div>
+              </div>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // ==========================================
+    // MERGED MODULE: ADOPT & SPONSOR
+    // ==========================================
+    function MergedAdoptPage({ animals, speciesFilter, setSpeciesFilter, searchQuery, setSearchQuery, onAdopt }) {
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          
+          {/* Header & Overview */}
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-forest-900">Adopt & Sponsor Animals</h1>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Browse rescued animals in care and sponsor their nutrition, medicine, and shelter. Virtual adoption provides essential support with complete transparency.
+            </p>
+          </div>
+
+          {/* Support Tiers Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {PLANS.map(p => (
+              <div key={p.id} className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">{p.name}</h3>
+                  <div className="text-2xl font-extrabold text-forest-800 my-1">₹{p.amount}<span className="text-xs text-slate-500 font-normal"> / mo</span></div>
+                  <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
+                </div>
+                <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-emerald-700 font-semibold flex items-center space-x-1">
+                  <Icon name="check-circle" className="w-3.5 h-3.5" />
+                  <span>Includes printable digital certificate</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Search & Filters */}
+          <div className="bg-white p-4 rounded-2xl border border-sage-200 shadow-sm flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 relative">
+              <input 
+                type="text" 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name or rescue location (e.g., Sheru, Gurugram)..." 
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-forest-500"
+              />
+              <span className="absolute left-3 top-2.5 text-slate-400">
+                <Icon name="search" className="w-3.5 h-3.5" />
+              </span>
+            </div>
+
+            <div className="sm:w-48">
+              <select 
+                value={speciesFilter}
+                onChange={(e) => setSpeciesFilter(e.target.value)}
+                className="w-full py-2 px-3 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-forest-500 bg-white"
+              >
+                <option value="All">All Species</option>
+                <option value="Dog">Dogs</option>
+                <option value="Cat">Cats</option>
+                <option value="Cow">Cows / Cattle</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Animal Profile Cards */}
+          {animals.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-2xl border border-sage-200 text-xs text-slate-500">
+              No matching animal profiles found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {animals.map(animal => (
+                <AnimalCard key={animal.id} animal={animal} onAdopt={() => onAdopt(animal)} />
+              ))}
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    function AnimalCard({ animal, onAdopt }) {
+      const supportPercent = Math.min(100, Math.round((animal.currentSupport / animal.monthlyNeed) * 100));
+
+      return (
+        <div className="bg-white rounded-2xl border border-sage-200 overflow-hidden shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="relative h-48 overflow-hidden bg-slate-100">
+              <img src={animal.image} alt={animal.name} className="w-full h-full object-cover" />
+              <div className="absolute top-2 right-2">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-forest-800 shadow-sm">
+                  {animal.status}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900 text-lg">{animal.name}</h3>
+                  <span className="text-xs text-slate-500">{animal.age}</span>
+                </div>
+                <p className="text-xs text-forest-700 font-semibold">{animal.breed} &bull; {animal.rescuedLocation}</p>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">{animal.story}</p>
+              </div>
+
+              <div className="bg-forest-50 p-2.5 rounded-lg text-xs text-forest-900">
+                <span className="font-bold block text-[10px] uppercase tracking-wider text-forest-800">Medical Status</span>
+                <span className="text-forest-700 text-[11px]">{animal.medicalHistory}</span>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-500">Care Funded:</span>
+                  <span className="font-bold text-slate-900">₹{animal.currentSupport} / ₹{animal.monthlyNeed}</span>
+                </div>
+                <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div className="bg-softorange h-full rounded-full" style={{ width: `${supportPercent}%` }}></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 pt-0">
+            <button 
+              onClick={onAdopt}
+              className="w-full py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow transition"
+            >
+              <Icon name="heart" className="w-3.5 h-3.5 text-softorange" />
+              <span>Virtually Adopt & Sponsor</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // AUTH MODAL (WITH CLOSE BUTTON)
+    // ==========================================
+    function AuthModal({ mode, setMode, initialRole, onClose, onSuccess }) {
+      const [roleChoice, setRoleChoice] = useState(initialRole || "adopter");
+      const [name, setName] = useState("");
+      const [email, setEmail] = useState("");
+      const [phone, setPhone] = useState("");
+      const [orgName, setOrgName] = useState("");
+      const [password, setPassword] = useState("");
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (mode === "signup") {
+          onSuccess({
+            name: name || (roleChoice === "rescuer" ? "Rescue Volunteer" : "Adopter Supporter"),
+            email: email || "user@example.com",
+            phone: phone || "+91 98765 43210",
+            role: roleChoice,
+            orgName: roleChoice === "rescuer" ? (orgName || "Independent Volunteer Unit") : ""
+          });
+        } else {
+          onSuccess({
+            name: email.split("@")[0] || "Active User",
+            email: email || "supporter@pawsitivecare.org",
+            phone: "+91 98765 43210",
+            role: roleChoice,
+            orgName: roleChoice === "rescuer" ? "City Animal Shelter Team" : ""
+          });
+        }
+      };
+
+      return (
+        <div 
+          className="fixed inset-0 z-50 bg-forest-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div 
+            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-sage-200 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Prominent Cross Button */}
+            <button 
+              type="button"
+              onClick={onClose} 
+              className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+              title="Close"
+              aria-label="Close dialog"
+            >
+              <Icon name="x" className="w-5 h-5 stroke-[2.5]" />
+            </button>
+
+            <div>
+              <span className="text-[11px] font-bold text-softorange uppercase tracking-wider">
+                {mode === "signup" ? "Join PawsitiveCare" : "Welcome Back"}
+              </span>
+              <h3 className="text-2xl font-extrabold text-forest-900 mt-0.5">
+                {mode === "signup" ? "Create an Account" : "Sign In to Continue"}
+              </h3>
+            </div>
+
+            {/* Choose Role Selector for Sign Up */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase">I want to join as</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRoleChoice("adopter")}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    roleChoice === "adopter"
+                      ? "border-forest-700 bg-forest-50 text-forest-900 font-bold"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center space-x-1.5 text-xs">
+                    <Icon name="heart" className="w-3.5 h-3.5 text-softorange" />
+                    <span>Adopter</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-normal mt-0.5">Sponsor & virtually adopt animals</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setRoleChoice("rescuer")}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    roleChoice === "rescuer"
+                      ? "border-forest-700 bg-forest-50 text-forest-900 font-bold"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center space-x-1.5 text-xs">
+                    <Icon name="truck" className="w-3.5 h-3.5 text-forest-700" />
+                    <span>Rescuer</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-normal mt-0.5">Shelter volunteer or rescue NGO</p>
+                </button>
+              </div>
+            </div>
+
+            {/* Form Fields */}
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+              {mode === "signup" && (
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Full Name</label>
+                  <input
+                    required
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Ananya Iyer"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                  />
+                </div>
+              )}
+
+              {mode === "signup" && roleChoice === "rescuer" && (
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Rescue NGO / Shelter Organization</label>
+                  <input
+                    type="text"
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                    placeholder="e.g. City Paws Rescue Team"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Email Address</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                />
+              </div>
+
+              {mode === "signup" && (
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Phone Number</label>
+                  <input
+                    required
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 00000"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Password</label>
+                <input
+                  required
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs shadow-md transition mt-2"
+              >
+                {mode === "signup" 
+                  ? (roleChoice === "rescuer" ? "Register as Rescue Partner" : "Create Adopter Account") 
+                  : "Sign In"}
+              </button>
+            </form>
+
+            {/* Toggle Between Login & Sign Up */}
+            <div className="text-center pt-2 border-t border-slate-100 text-xs text-slate-500">
+              {mode === "signup" ? (
+                <p>
+                  Already have an account?{" "}
+                  <button onClick={() => setMode("login")} className="text-forest-700 font-bold hover:underline">
+                    Log in
+                  </button>
+                </p>
+              ) : (
+                <p>
+                  New to PawsitiveCare?{" "}
+                  <button onClick={() => setMode("signup")} className="text-forest-700 font-bold hover:underline">
+                    Create an account
+                  </button>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- HOME PAGE ---
+    function HomePage({ setTab, animals, reports, onOpenAuth, currentUser }) {
+      const activeRescues = reports.filter(r => r.status !== 'Closed').length;
+
+      return (
+        <div className="space-y-16">
+          <section className="relative overflow-hidden bg-gradient-to-b from-forest-50 via-warmivory to-warmivory pt-12 pb-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-forest-100 text-forest-800 text-xs font-bold">
+                    <span className="w-2 h-2 rounded-full bg-softorange"></span>
+                    <span>Direct Animal Rescue & Virtual Care Network</span>
+                  </div>
+
+                  <h1 className="text-4xl sm:text-5xl font-extrabold text-forest-900 tracking-tight leading-tight">
+                    Every Paw Deserves a <span className="text-softorange underline decoration-wavy decoration-2">Second Chance.</span>
+                  </h1>
+
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
+                    Report animals in distress, follow their rescue journeys in real time, and fund their recovery through virtual adoption and medical sponsorship.
+                  </p>
+
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button 
+                      onClick={() => setTab("report")}
+                      className="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition flex items-center space-x-2"
+                    >
+                      <Icon name="phone-call" className="w-4 h-4" />
+                      <span>Report an Animal</span>
+                    </button>
+                    
+                    <button 
+                      onClick={() => setTab("adopt")}
+                      className="px-6 py-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-sm shadow-md transition flex items-center space-x-2"
+                    >
+                      <Icon name="heart" className="w-4 h-4 text-softorange" />
+                      <span>Adopt & Sponsor</span>
+                    </button>
+                  </div>
+
+                  {!currentUser && (
+                    <div className="pt-2 flex items-center space-x-3 text-xs text-slate-600">
+                      <span className="font-semibold text-slate-700">Get Involved:</span>
+                      <button 
+                        onClick={() => onOpenAuth("signup", "adopter")}
+                        className="text-forest-700 font-bold underline hover:text-forest-800"
+                      >
+                        Join as Adopter
+                      </button>
+                      <span>&bull;</span>
+                      <button 
+                        onClick={() => onOpenAuth("signup", "rescuer")}
+                        className="text-forest-700 font-bold underline hover:text-forest-800"
+                      >
+                        Register as Rescue Team
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Summary Counters */}
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t border-sage-200">
+                    <div>
+                      <div className="text-2xl font-extrabold text-forest-900">{activeRescues}</div>
+                      <div className="text-xs text-slate-500">Active Rescues</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-extrabold text-forest-900">{animals.length}</div>
+                      <div className="text-xs text-slate-500">Under Sanctuary Care</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-extrabold text-forest-900">48+</div>
+                      <div className="text-xs text-slate-500">Virtual Guardians</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <div className="rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-white">
+                    <img 
+                      src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=800&q=80" 
+                      alt="Rescued dog" 
+                      className="w-full h-80 object-cover"
+                    />
+                    <div className="p-4 space-y-1">
+                      <span className="text-xs font-bold text-forest-700 bg-forest-50 px-2 py-0.5 rounded">Recently Rescued</span>
+                      <h3 className="font-bold text-slate-900 text-base">Bruno &bull; Golden Cross</h3>
+                      <p className="text-xs text-slate-600">Rehabilitating at our partner shelter after minor orthopedic surgery.</p>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
+          {/* Featured Animals */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-2xl font-extrabold text-forest-900">Animals Needing Care</h2>
+                <p className="text-slate-600 text-xs">Meet recovered paws who need monthly care sponsors.</p>
+              </div>
+              <button 
+                onClick={() => setTab("adopt")} 
+                className="text-xs font-bold text-forest-700 hover:text-forest-900 flex items-center space-x-1"
+              >
+                <span>View All & Sponsor</span>
+                <Icon name="arrow-right" className="w-3 h-3" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {animals.map(animal => (
+                <AnimalCard key={animal.id} animal={animal} onAdopt={() => setTab("adopt")} />
+              ))}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // --- RESCUE REPORTING ---
+    function ReportRescuePage({ currentUser, onSubmitReport }) {
+      const [formData, setFormData] = useState({
+        reporterName: currentUser ? currentUser.name : "",
+        contact: currentUser ? currentUser.phone : "",
+        species: "Dog",
+        animalCount: 1,
+        urgency: "Medium",
+        location: "",
+        condition: "",
+        notes: ""
+      });
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const newReport = {
+          reportId: `REP-${Math.floor(1000 + Math.random() * 9000)}`,
+          reporterName: formData.reporterName,
+          contact: formData.contact,
+          species: formData.species,
+          animalCount: Number(formData.animalCount),
+          condition: formData.condition,
+          urgency: formData.urgency,
+          location: formData.location,
+          dateObserved: "Just now",
+          status: "Reported",
+          assignedTeam: "Pending Verification",
+          notes: formData.notes
+        };
+        onSubmitReport(newReport);
+      };
+
+      return (
+        <div className="max-w-2xl mx-auto px-4 py-10">
+          <div className="bg-white rounded-3xl border border-sage-200 shadow-sm p-6 sm:p-8 space-y-6">
+            <div>
+              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 bg-rose-50 text-rose-700 text-xs font-bold rounded-full mb-2">
+                <Icon name="alert-triangle" className="w-3.5 h-3.5" />
+                <span>Emergency Incident Intake</span>
+              </div>
+              <h1 className="text-2xl font-extrabold text-forest-900">Report an Animal in Need</h1>
+              <p className="text-xs text-slate-600 mt-1">Provide clear location and condition details so local volunteers can respond promptly.</p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Your Full Name *</label>
+                  <input 
+                    required 
+                    type="text" 
+                    value={formData.reporterName}
+                    onChange={(e) => setFormData({ ...formData, reporterName: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                    placeholder="e.g. Rahul Gupta"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Contact Phone *</label>
+                  <input 
+                    required 
+                    type="tel" 
+                    value={formData.contact}
+                    onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                    placeholder="+91 98765 00000"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Species</label>
+                  <select 
+                    value={formData.species}
+                    onChange={(e) => setFormData({ ...formData, species: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
+                  >
+                    <option value="Dog">Dog</option>
+                    <option value="Cat">Cat</option>
+                    <option value="Cow">Cow / Bull</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Count</label>
+                  <input 
+                    type="number" 
+                    min="1" 
+                    value={formData.animalCount}
+                    onChange={(e) => setFormData({ ...formData, animalCount: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Urgency</label>
+                  <select 
+                    value={formData.urgency}
+                    onChange={(e) => setFormData({ ...formData, urgency: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-rose-700 bg-white"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Approximate Location & Landmark *</label>
+                <input 
+                  required 
+                  type="text" 
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                  placeholder="Opposite Metro Gate 2, next to tea stall"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Visible Condition / Emergency Notes *</label>
+                <textarea 
+                  required 
+                  rows="3"
+                  value={formData.condition}
+                  onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-forest-500 outline-none" 
+                  placeholder="Describe visible wounds, bleeding, or hazards..."
+                ></textarea>
+              </div>
+
+              <button 
+                type="submit" 
+                className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition flex items-center justify-center space-x-1.5"
+              >
+                <Icon name="send" className="w-3.5 h-3.5" />
+                <span>Submit Rescue Report</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // Modal: Adoption Checkout (with Close Button)
+    function AdoptionModal({ animal, currentUser, onClose, onSuccess }) {
+      const [supporterName, setSupporterName] = useState(currentUser ? currentUser.name : "Ananya Iyer");
+      const [selectedPlan, setSelectedPlan] = useState(PLANS[0]);
+      const [isProcessing, setIsProcessing] = useState(false);
+
+      const handleConfirm = () => {
+        setIsProcessing(true);
+        setTimeout(() => {
+          setIsProcessing(false);
+          const newAdoption = {
+            id: `VAD-${Math.floor(1000 + Math.random() * 9000)}`,
+            animalId: animal.id,
+            animalName: animal.name,
+            supporterName: supporterName || "Anonymous Guardian",
+            planName: selectedPlan.name,
+            amount: selectedPlan.amount,
+            date: new Date().toLocaleDateString(),
+            certificateId: `CERT-PAW-${Math.floor(1000 + Math.random() * 9000)}`
+          };
+          onSuccess(newAdoption);
+        }, 800);
+      };
+
+      return (
+        <div 
+          className="fixed inset-0 z-50 bg-forest-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div 
+            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-sage-200 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Prominent Cross Button */}
+            <button 
+              type="button"
+              onClick={onClose} 
+              className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+              title="Close"
+              aria-label="Close dialog"
+            >
+              <Icon name="x" className="w-5 h-5 stroke-[2.5]" />
+            </button>
+
+            <div>
+              <h3 className="text-xl font-bold text-forest-900">Virtually Adopt {animal.name}</h3>
+              <p className="text-xs text-slate-500">Pick a care support tier to generate your certificate.</p>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Your Name for Certificate</label>
+                <input 
+                  type="text" 
+                  value={supporterName} 
+                  onChange={(e) => setSupporterName(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-forest-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Support Tier</label>
+                <div className="space-y-2">
+                  {PLANS.map(p => (
+                    <div 
+                      key={p.id}
+                      onClick={() => setSelectedPlan(p)}
+                      className={`p-2.5 rounded-xl border cursor-pointer flex justify-between items-center transition ${
+                        selectedPlan.id === p.id 
+                          ? 'border-forest-600 bg-forest-50 font-bold text-forest-900' 
+                          : 'border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <div>{p.name}</div>
+                        <div className="text-[10px] text-slate-500 font-normal">{p.desc}</div>
+                      </div>
+                      <div className="font-extrabold text-forest-800">₹{p.amount}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900">
+                Notice: Virtual adoption denotes compassionate medical sponsorship. It does not transfer legal ownership or physical custody.
+              </div>
+            </div>
+
+            <div className="flex space-x-2">
+              <button 
+                type="button"
+                onClick={onClose}
+                className="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button 
+                type="button"
+                disabled={isProcessing}
+                onClick={handleConfirm}
+                className="w-2/3 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold shadow transition flex items-center justify-center space-x-1.5"
+              >
+                {isProcessing ? <span>Processing...</span> : <span>Confirm & Generate Certificate</span>}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Modal: Certificate (with Close Button)
+    function CertificateModal({ adoption, onClose }) {
+      return (
+        <div 
+          className="fixed inset-0 z-50 bg-forest-900/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <div 
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sage-200 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button 
+              type="button"
+              onClick={onClose} 
+              className="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition no-print"
+              title="Close"
+              aria-label="Close dialog"
+            >
+              <Icon name="x" className="w-5 h-5 stroke-[2.5]" />
+            </button>
+
+            <div className="no-print flex justify-start space-x-2 mb-3">
+              <button 
+                onClick={() => window.print()}
+                className="px-3 py-1.5 rounded-lg bg-forest-700 text-white text-xs font-bold flex items-center space-x-1"
+              >
+                <Icon name="printer" className="w-3.5 h-3.5" />
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+
+            <div id="printable-certificate" className="border-4 border-forest-800 p-6 rounded-2xl bg-warmivory text-center space-y-4">
+              <div className="text-[10px] font-mono text-slate-400">{adoption.certificateId}</div>
+              <div className="w-12 h-12 mx-auto rounded-full bg-forest-700 text-softorange flex items-center justify-center">
+                <Icon name="award" className="w-6 h-6" />
+              </div>
+
+              <div>
+                <span className="text-[10px] uppercase tracking-widest text-forest-800 font-bold">PawsitiveCare Virtual Guardian</span>
+                <h2 className="text-2xl font-extrabold text-forest-900 mt-0.5">Certificate of Compassion</h2>
+              </div>
+
+              <p className="text-xs text-slate-500">This certifies that</p>
+              <div className="text-xl font-extrabold text-forest-900 border-b border-forest-800/20 pb-1 max-w-xs mx-auto">
+                {adoption.supporterName}
+              </div>
+
+              <p className="text-xs text-slate-500">has sponsored the nutrition, shelter, and medical care for</p>
+              <div className="inline-block bg-white px-4 py-1.5 rounded-lg border border-sage-200 font-bold text-forest-800 text-sm">
+                🐾 {adoption.animalName}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-left pt-4 border-t border-slate-200 max-w-xs mx-auto text-[10px] text-slate-500">
+                <div>
+                  <div className="font-bold text-slate-700">Support Plan</div>
+                  <div>{adoption.planName}</div>
+                </div>
+                <div>
+                  <div className="font-bold text-slate-700">Date Issued</div>
+                  <div>{adoption.date}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- HOW IT WORKS PAGE ---
+    function HowItWorksPage({ setTab }) {
+      return (
+        <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
+          <div className="text-center max-w-xl mx-auto space-y-1">
+            <h1 className="text-3xl font-extrabold text-forest-900">How PawsitiveCare Works</h1>
+            <p className="text-xs text-slate-600">A clear, transparent look at our unified rescue and virtual adoption workflows.</p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="bg-white p-6 rounded-2xl border border-sage-200 shadow-sm space-y-2">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-700 text-xs flex items-center justify-center font-bold">1</span>
+                Rescue & Medical Care Journey
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Spotter reports an injured animal &rarr; Details and coordinates are verified &rarr; Assigned rescue team dispatches a field unit &rarr; Animal receives clinical intake at the sanctuary &rarr; Medical updates are tracked on the dashboard through recovery.
+              </p>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-sage-200 shadow-sm space-y-2">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-forest-100 text-forest-700 text-xs flex items-center justify-center font-bold">2</span>
+                Virtual Adoption & Sponsorship Journey
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Browse sanctuary animals &rarr; Select an animal &rarr; Choose a monthly care support plan &rarr; Sponsor food, medicines, and sanctuary shelter &rarr; Receive an instant personalized certificate and ongoing care updates.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center pt-2">
+            <button
+              onClick={() => setTab("adopt")}
+              className="px-5 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs shadow transition inline-flex items-center space-x-1.5"
+            >
+              <span>Explore Animals Needing Care</span>
+              <Icon name="arrow-right" className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // --- DASHBOARD ROUTER ---
+    function DashboardView({ currentUser, onOpenAuth, animals, reports, setReports, adoptions, setTab, onViewCertificate, showToast }) {
+      
+      // If user is not logged in, prompt sign up / login
+      if (!currentUser) {
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
+            <div className="w-16 h-16 rounded-3xl bg-forest-50 text-forest-700 flex items-center justify-center mx-auto shadow-sm">
+              <Icon name="user" className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-bold text-forest-900">Access Your Dashboard</h2>
+            <p className="text-xs text-slate-600 max-w-sm mx-auto">
+              Please log in or create an account to view your rescue updates, track assigned tasks, or manage your adoption certificates.
+            </p>
+            <div className="flex justify-center space-x-3 pt-2">
+              <button
+                onClick={() => onOpenAuth("login")}
+                className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => onOpenAuth("signup", "adopter")}
+                className="px-5 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold shadow transition"
+              >
+                Create Account
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // RESCUE TEAM VIEW
+      if (currentUser.role === "rescuer") {
+        return (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+              <div>
+                <h1 className="text-2xl font-extrabold text-forest-900">Rescue Field Desk</h1>
+                <p className="text-xs text-slate-600">
+                  Logged in as <strong className="text-forest-800">{currentUser.name}</strong> 
+                  {currentUser.orgName && ` (${currentUser.orgName})`}
+                </p>
+              </div>
+              <span className="text-[11px] font-bold px-3 py-1 bg-forest-100 text-forest-800 rounded-full">
+                Active Rescue Volunteer
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              {reports.map(r => (
+                <div key={r.reportId} className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm space-y-3 text-xs">
+                  <div className="flex flex-wrap justify-between items-start gap-2">
+                    <div>
+                      <span className="font-mono font-bold text-slate-900 text-sm">{r.reportId}</span>
+                      <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">{r.urgency} Urgency</span>
+                      <div className="text-slate-500 mt-1">Location: {r.location}</div>
+                      <div className="text-slate-700 font-medium mt-1">Condition: {r.condition}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">Reporter: {r.reporterName} ({r.contact})</div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <span className="text-slate-500">Update Status:</span>
+                      <select 
+                        value={r.status}
+                        onChange={(e) => {
+                          setReports(reports.map(item => item.reportId === r.reportId ? { ...item, status: e.target.value } : item));
+                          showToast(`Updated ${r.reportId} to ${e.target.value}`);
+                        }}
+                        className="p-1.5 rounded-lg border border-slate-200 bg-forest-50 font-bold text-forest-900 outline-none"
+                      >
+                        <option value="Reported">Reported</option>
+                        <option value="Rescue Assigned">Rescue Assigned</option>
+                        <option value="Under Treatment">Under Treatment</option>
+                        <option value="In foster care">In Foster Care</option>
+                        <option value="Closed">Closed</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      // ADOPTER / SUPPORTER VIEW
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div>
+              <h1 className="text-2xl font-extrabold text-forest-900">Welcome, {currentUser.name}</h1>
+              <p className="text-xs text-slate-600">Track your reported rescues and manage your active virtual adoptions.</p>
+            </div>
+            <span className="text-[11px] font-bold px-3 py-1 bg-amber-100 text-amber-800 rounded-full">
+              Registered Adopter
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {/* My Rescues */}
+            <div className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="font-bold text-slate-900 text-base">My Rescue Reports</h3>
+                <button onClick={() => setTab("report")} className="text-xs font-bold text-forest-700 hover:underline">+ New Report</button>
+              </div>
+
+              {reports.length === 0 ? (
+                <p className="text-xs text-slate-400 py-3">No rescue reports submitted yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {reports.map(r => (
+                    <div key={r.reportId} className="p-3 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center text-xs">
+                      <div>
+                        <span className="font-bold text-slate-900">{r.reportId}</span> ({r.species})
+                        <div className="text-slate-500 text-[11px]">{r.location}</div>
+                      </div>
+                      <span className="font-semibold text-forest-800 bg-forest-50 px-2 py-0.5 rounded text-[10px]">{r.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* My Adoptions */}
+            <div className="bg-white p-5 rounded-2xl border border-sage-200 shadow-sm space-y-3">
+              <h3 className="font-bold text-slate-900 text-base">My Virtual Adoptions</h3>
+
+              {adoptions.length === 0 ? (
+                <p className="text-xs text-slate-400 py-3">No virtual adoptions yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {adoptions.map(ad => (
+                    <div key={ad.id} className="p-3 rounded-xl border border-slate-100 flex justify-between items-center text-xs">
+                      <div>
+                        <span className="font-bold text-slate-900">{ad.animalName}</span>
+                        <div className="text-slate-500 text-[11px]">{ad.planName} &bull; ₹{ad.amount}/mo</div>
+                      </div>
+                      <button 
+                        onClick={() => onViewCertificate(ad)}
+                        className="px-2.5 py-1.5 rounded-lg bg-forest-700 text-white font-bold text-[11px] flex items-center space-x-1 shadow-sm hover:bg-forest-800 transition"
+                      >
+                        <Icon name="award" className="w-3 h-3 text-softorange" />
+                        <span>Certificate</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // Mount Application
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
