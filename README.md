@@ -79,7 +79,10 @@ Stray and injured animals often need immediate reporting, coordinated field resc
 |       Planned Backend & Persistence Layer (WIP)       |
 |   (Database Schema, API Endpoints, Persistent State)  |
 +-------------------------------------------------------+
-Layer / Component	Current Implementation	Planned / In Progress
-Frontend UI	React 18 (CDN + Babel), Tailwind CSS, Lucide Icons	Component modularization & backend API wiring
-Data & State	Local React state with seed data (INITIAL_ANIMALS, INITIAL_RESCUE_REPORTS)	Persistent database storage
-System Design	DFD Levels 0–2, Use Case, Class & Sequence diagrams	Alignment with final database schema
+'''
+
+| Layer / Component | Current Implementation | Planned / In Progress |
+| :--- | :--- | :--- |
+| **Frontend UI** | React 18 (CDN + Babel), Tailwind CSS, Lucide Icons | Component modularization & backend API wiring |
+| **Data & State** | Local React state with seed data (`INITIAL_ANIMALS`, `INITIAL_RESCUE_REPORTS`) | Persistent database storage |
+| **System Design** | DFD Levels 0–2, Use Case, Class & Sequence diagrams | Alignment with final database schema |
