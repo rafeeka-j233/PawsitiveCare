@@ -1,4 +1,4 @@
-# 🗄️ PawsitiveCare — Database Documentation (`pawsitivecare`)
+# 🗄️ PawsitiveCare — Database Documentation
 
 This folder contains the relational MySQL database schema and initial seed data for **PawsitiveCare** (`schema.sql`).
 
