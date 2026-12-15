@@ -25,16 +25,7 @@ A full-stack web application connecting citizens who spot injured or stray anima
 * [System Architecture & Tech Stack](#-system-architecture--tech-stack)
 * [Technology Stack](#-technology-stack)
 * [Application Architecture](#-application-architecture)
-* [Getting Started](#-getting-started)
-  * [Prerequisites](#-prerequisites)
-  * [1️⃣ Create & Seed the Database](#1️⃣-create--seed-the-database)
-  * [2️⃣ Clone & Configure the Backend](#2️⃣-clone--configure-the-backend)
-  * [3️⃣ Launch the Frontend](#3️⃣-launch-the-frontend)
-* [System Diagrams](#-system-diagrams)
-* [Database Management](#-database-management)
-* [Future Enhancements](#-future-enhancements)
 * [Social Impact](#-social-impact)
-* [Author & Contributions](#-author--contributions)
 
 ---
 
