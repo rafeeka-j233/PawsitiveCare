@@ -123,5 +123,5 @@ PawsitiveCare uses a clean three-tier web application architecture:
 ## 💚 Social Impact
 PawsitiveCare demonstrates how accessible web technology can coordinate community-driven animal welfare. By connecting everyday citizens with rapid-response rescue teams and transparent virtual sponsorship, the platform helps reduce rescue delays and ensures rescued animals receive sustained medical and nutritional care.
 
-## 🐾 PawsitiveCare — Every Paw Deserves Care. Connecting Citizens, Rescuers & Guardians.
+**🐾 PawsitiveCare — Every Paw Deserves Care. Connecting Citizens, Rescuers & Guardians.**
 Compassion. Transparency. Care.
